@@ -44,14 +44,26 @@ from src.graph_detector import (
 # ============================================================
 # PAGE CONFIGURATION
 # ============================================================
-
+from auth import (
+    require_login,
+    has_permission,
+)
 st.set_page_config(
     page_title="RISKWEAVE AI Fraud Investigator",
     page_icon="🛡️",
     layout="wide",
     initial_sidebar_state="expanded",
 )
+# ============================================================
+# CLOUD IAM - AUTHENTICATION
+# ============================================================
 
+if not require_login():
+    st.stop()
+
+if not has_permission("view_dashboard"):
+    st.error("Access denied.")
+    st.stop()
 
 # ============================================================
 # CUSTOM CSS
@@ -419,10 +431,20 @@ transaction_ids = (
 )
 
 
-selected_transaction = st.sidebar.selectbox(
-    "Transaction ID",
-    transaction_ids,
-)
+if has_permission("select_transaction"):
+
+    selected_transaction = st.sidebar.selectbox(
+        "Transaction ID",
+        transaction_ids,
+    )
+
+else:
+
+    selected_transaction = transaction_ids[0]
+
+    st.sidebar.caption(
+        "Viewer access: Transaction selection is disabled."
+    )
 
 
 st.sidebar.divider()
@@ -439,7 +461,23 @@ st.sidebar.markdown(
     """
 )
 
+# ============================================================
+# ADMIN USER ACCESS PANEL
+# ============================================================
 
+if has_permission("manage_users"):
+
+    with st.sidebar.expander("User Access Management"):
+
+        st.subheader("Configured Users")
+
+        users = st.secrets.get("users", {})
+
+        for username, details in users.items():
+
+            st.write(
+                f"👤 {username} — {details['role'].upper()}"
+            )
 # ============================================================
 # GLOBAL METRICS
 # ============================================================
